@@ -1,0 +1,10 @@
+.git
+.gitignore
+.cloudflare
+.wrangler
+.assetsignore
+cloudflare.config.ts
+README.md
+node_modules
+.DS_Store
+Thumbs.db
