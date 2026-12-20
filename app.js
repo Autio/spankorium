@@ -3463,6 +3463,121 @@ function downloadBirthdayKeepsake() {
   URL.revokeObjectURL(url);
 }
 
+/**
+ * Generate a sleek 1200x630 neon Spankorium PNG Score Card + viral challenge text!
+ */
+async function shareScoreCard(entry, btnEl) {
+  if (!entry) return;
+  const tag = String(entry.initials || arcadeInitials.join('') || 'SPK').toUpperCase().slice(0, 3);
+  const scoreNum = Number(entry.score || 0);
+  const grade = entry.grade || 'C';
+  const title = entry.title || 'VIP GUEST';
+  const challenger = entry.modelLabel || 'Random Challenger';
+  const combo = entry.bestCombo || 0;
+  const panache = entry.panacheCount || 0;
+
+  // Render crisp 1200x630 shareable PNG card
+  const c = document.createElement('canvas');
+  c.width = 1200;
+  c.height = 630;
+  const ctx = c.getContext('2d');
+
+  const bg = ctx.createLinearGradient(0, 0, 1200, 630);
+  bg.addColorStop(0, '#1e081f');
+  bg.addColorStop(0.5, '#110614');
+  bg.addColorStop(1, '#08040c');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  const glowL = ctx.createRadialGradient(260, 180, 20, 260, 180, 420);
+  glowL.addColorStop(0, 'rgba(255, 71, 163, 0.34)');
+  glowL.addColorStop(1, 'rgba(255, 71, 163, 0)');
+  ctx.fillStyle = glowL;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  const glowR = ctx.createRadialGradient(940, 460, 20, 940, 460, 420);
+  glowR.addColorStop(0, 'rgba(255, 212, 59, 0.28)');
+  glowR.addColorStop(1, 'rgba(255, 212, 59, 0)');
+  ctx.fillStyle = glowR;
+  ctx.fillRect(0, 0, 1200, 630);
+
+  // Neon card border
+  ctx.strokeStyle = 'rgba(255, 212, 59, 0.72)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(28, 28, 1144, 574);
+
+  ctx.textAlign = 'center';
+  ctx.font = '800 22px ui-monospace, SFMono-Regular, Consolas, monospace';
+  ctx.fillStyle = '#ff77aa';
+  ctx.fillText('💋  THE SPANKORIUM  ·  3D SOFT-BODY PHYSICS ARCADE  💋', 600, 88);
+
+  ctx.font = '900 32px ui-monospace, SFMono-Regular, Consolas, monospace';
+  ctx.fillStyle = '#ffd43b';
+  ctx.fillText(`🏆  ${grade} · ${title}  🏆`, 600, 152);
+
+  ctx.font = '900 132px ui-monospace, SFMono-Regular, Consolas, monospace';
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = 'rgba(255, 212, 59, 0.55)';
+  ctx.shadowBlur = 28;
+  ctx.fillText(scoreNum.toLocaleString(), 600, 300);
+  ctx.shadowBlur = 0;
+
+  ctx.font = '900 54px ui-monospace, SFMono-Regular, Consolas, monospace';
+  ctx.fillStyle = '#ffd43b';
+  ctx.fillText(`[ ${tag} ]`, 600, 384);
+
+  ctx.font = '700 26px system-ui, -apple-system, Segoe UI, sans-serif';
+  ctx.fillStyle = '#f2d9e8';
+  ctx.fillText(`Challenger: ${challenger}   ·   Best Combo: ×${combo}   ·   ✨ Panache: ${panache}`, 600, 464);
+
+  const siteUrl = window.location.href.split('?')[0];
+  ctx.font = '800 22px ui-monospace, SFMono-Regular, Consolas, monospace';
+  ctx.fillStyle = '#48dbfb';
+  ctx.fillText(`CAN YOU BEAT MY SPANK?  →  ${siteUrl}`, 600, 552);
+
+  const shareText = `🏆 [${tag}] scored ${scoreNum.toLocaleString()} PTS (${grade} · ${title}) in 💋 THE SPANKORIUM! Combo ×${combo} · ✨${panache} Panache. Beat my score 👉 ${siteUrl}`;
+
+  let sharedNatively = false;
+  try {
+    const blob = await new Promise((resolve) => c.toBlob(resolve, 'image/png'));
+    if (blob && navigator.canShare) {
+      const file = new File([blob], `spankorium-score-${tag}.png`, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: '💋 THE SPANKORIUM', text: shareText, files: [file] });
+        sharedNatively = true;
+      }
+    }
+    if (!sharedNatively && blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `spankorium-score-${tag}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  } catch {}
+
+  try {
+    await navigator.clipboard?.writeText(shareText);
+  } catch {}
+
+  if (btnEl) {
+    const prev = btnEl.textContent;
+    btnEl.textContent = sharedNatively ? '✅ Shared!' : '✅ Copied + PNG Saved!';
+    setTimeout(() => { btnEl.textContent = prev; }, 2200);
+  }
+}
+
+document.getElementById('modal-share')?.addEventListener('click', (e) => {
+  resetRoundModalTimeout();
+  const s = partyGame.pendingSummary;
+  if (s) shareScoreCard({ ...s, initials: arcadeInitials.join('') }, e.currentTarget);
+});
+document.getElementById('btn-hof-share')?.addEventListener('click', (e) => {
+  const top = partyGame.leaderboard[0];
+  if (top) shareScoreCard(top, e.currentTarget);
+});
+
 document.getElementById('btn-export-log').addEventListener('click', downloadBirthdayKeepsake);
 document.getElementById('btn-hof-export')?.addEventListener('click', downloadBirthdayKeepsake);
 document.getElementById('btn-hof-open')?.addEventListener('click', () => openHallOfFame(0, false));
@@ -3556,7 +3671,7 @@ function syncWebcamUI() {
   if (immersiveCamDot) immersiveCamDot.hidden = !on;
 }
 
-const CAM_STORAGE_KEY = 'spanko_doughcam_cfg_v2';
+const CAM_STORAGE_KEY = 'spankorium_public_cam_v1';
 let savedCamDeviceId = '';
 
 function saveWebcamSettings() {
@@ -4172,10 +4287,10 @@ renderLeaderboard();
 renderSpankLog();
 syncMusicButtons();
 
-// Default straight into Immersive Party Mode + Dancing + 3D Hall of Fame + Live Corner Dough-Cam!
+// Default straight into Immersive Party Mode + Dancing + 3D Hall of Fame!
+// (On public web, Dough-Cam starts on 1-click via 🎥 Cam / Key C so visitors aren't hit by an instant permission popup!)
 setImmersiveMode(true);
 enterAttractMode();
-toggleWebcamController(true).catch(() => {});
 
 let lastTime = performance.now();
 let hudAccum = 0;

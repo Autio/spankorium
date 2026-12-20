@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Spanko's Birthday Bash — Soft-Body Physics &amp; Party Arcade</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>THE SPANKORIUM — 3D Soft-Body Physics &amp; Berlin Club Party Arcade</title>
+  <meta name="description" content="Real-time 180 Hz 3D soft-body physics meets Berlin dungeon acid techno. Match Gentle, Firm &amp; SPANKO! momentum with mouse, touch, or live webcam Dough-Cam!" />
+  <meta name="theme-color" content="#140814" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="💋 THE SPANKORIUM — 3D Soft-Body Physics Party Arcade" />
+  <meta property="og:description" content="Match Gentle, Firm &amp; SPANKO! momentum to 8 evolving Berlin dungeon acid techno loops. Play with mouse, touch, or live webcam!" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="💋 THE SPANKORIUM — 3D Soft-Body Physics Party Arcade" />
+  <meta name="twitter:description" content="Real-time 180 Hz 3D soft-body physics meets Berlin club techno. Can you claim #1 in the Hall of Fame?" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%23160714'/><text x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' font-size='38'>💋</text></svg>" />
   <link rel="stylesheet" href="./styles.css" />
   <script type="importmap">
     {
@@ -198,7 +207,7 @@
           </label>
           <label class="toggle-row" for="chk-cam-flipy">
             <span>↕ Upside Down</span>
-            <input type="checkbox" id="chk-cam-flipy" checked />
+            <input type="checkbox" id="chk-cam-flipy" />
           </label>
           <label class="toggle-row" for="chk-cam-shake">
             <span>Shake Filter</span>
@@ -676,6 +685,9 @@
         <button type="button" class="cta-btn" id="modal-save">🎲 Play Again</button>
         <button type="button" class="icon-btn" id="modal-save-board">🏆 Hall of Fame</button>
       </div>
+      <div class="row-actions" style="grid-template-columns:1fr;margin-top:0">
+        <button type="button" class="icon-btn" id="modal-share" style="border-color:rgba(255,71,163,0.55);color:#ff9ec8">📸 Share Score Card</button>
+      </div>
 
       <div class="modal-timeout-wrap" aria-live="polite">
         <div class="modal-timeout-label">Back to Spankorium in <span id="modal-timeout-sec">20s</span></div>
@@ -724,6 +736,7 @@
 
     <div class="hof-footer">
       <button type="button" class="cta-btn" id="btn-hof-play">🎲 Play Again</button>
+      <button type="button" class="icon-btn" id="btn-hof-share" style="border-color:rgba(255,71,163,0.55);color:#ff9ec8">📸 Share #1</button>
       <button type="button" class="icon-btn" id="btn-hof-export">📜 Save Log</button>
       <button type="button" class="icon-btn" id="btn-hof-dismiss">Close</button>
     </div>

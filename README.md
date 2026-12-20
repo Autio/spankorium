@@ -1,22 +1,49 @@
-# GluteSoftBody — Full-Body Soft-Body Physics Studio
+# 💋 THE SPANKORIUM — 3D Soft-Body Physics & Berlin Club Party Arcade
 
-A modular, framework-agnostic soft-body gluteal biomechanics engine paired with a full-body procedural anatomical 3D mannequin studio and fitted 3D underwear layer.
+Real-time **180 Hz coupled soft-body gluteal, bust & pouch physics** paired with **8 evolving German Dungeon, 303 Acid, Dark EBM, Panorama Dub & Hardgroove techno loops**, a **3D neon Hall of Fame stage wall**, **3D virtual arena implements (Whip, 28-tail Leather Flogger, Club Paddle, Velvet-Gloved Hand)**, and a **60 FPS Webcam Dough-Cam controller** with body/face-ignoring bounding-box computer vision.
 
-## Architecture
+Zero build step. Zero backend. Pure ES modules + Three.js (~530 KB total).
 
-- **`glute-physics.js`** — Reusable physics solver (`GluteSoftBodyPhysics`, `TISSUE_PRESETS`):
-  1. **Bilateral Nonlinear Macro-Oscillators:** 6-DOF translation + rotational shear for left & right cheeks with Ogden-style large-strain stiffening, contralateral shear coupling, and medial cleft contact constraint.
-  2. **2D Curvilinear Wave PDE + Dermal Shear:** 56×48 damped elastic membrane stepped at a fixed `180 Hz` CFL-clamped symplectic timestep.
-  3. **Volume-Preserving Poisson Bulge & Garment Support Coupling:** Continuous indentation creates an outward surrounding bulge collar; supportive garments modulate elastic stiffness and damping.
-  4. **Active-Region Normal Recomputation:** Updates only compliant triangles (~1.0–1.3 ms/frame on an 18k-vertex full-body mesh).
-- **`anatomy-mesh.js`** — Full head-to-toe watertight anatomical SDF meshed via non-uniform Dual Surface Nets + Newton-Raphson projection (`BODY_MODELS`: `Aria`, `Sienna`, `Noa`; `BOTTOM_SHAPES`: `Round / Bubble`, `Heart / Pear`, `Athletic / High`, `Square / Broad`, `Plush / Voluminous` + volume scale).
-- **`underwear.js`** — Conforming 3D offset garment shell (`Cheeky`, `Bikini Brief`, `Thong`, `Boyshort`, `Sculpt Shorts`, `None`) with raised elastic waistband relief, intergluteal cloth-bridging tension, micro-knit fabric weave, 6 color swatches, and an optional matching studio bralette top.
-- **`app.js` / `index.html` / `styles.css`** — Interactive Three.js studio with raycast tools (`Slap`, `Poke`, `Grab`, `Squeeze`), motion drivers (`Hop`, `Walk`, `Harmonic Shake`), camera framing presets (glute close-ups + full-body views), live oscilloscope telemetry, and diagnostic visualization modes.
+---
 
-## Running Locally
+## Branches
+
+| Branch | Purpose |
+| --- | --- |
+| `main` | **Spanko's Birthday Party Kiosk Edition** — boots straight into Immersive Mode with auto-starting upside-down Dough-Cam (`flipY: true`) for a tilted table camera over pullataikina dough. |
+| `public-launch` | **Public / Viral Web Edition** — instant mouse/touch play without an upfront webcam permission popup, normal webcam orientation (`↕` 1-click flip), **📸 Share Score Card** PNG generator + clipboard challenge text, Open Graph / Twitter Card social meta tags, and mobile touch polish. |
+
+---
+
+## Run Locally
+
+Serve the folder with any static HTTP server:
 
 ```bash
-npx serve physics-sim -l 4173
+npx serve . -p 4173
 ```
 
-Then open [http://localhost:4173](http://localhost:4173).
+Then open `http://localhost:4173`.
+
+---
+
+## Deploy Online (HTTPS Required for Webcam Dough-Cam)
+
+Because this is a pure static site with no build step, you can publish `public-launch` in seconds:
+
+- **Cloudflare Pages**: `npx wrangler pages deploy . --project-name=spankorium`
+- **Vercel**: `npx vercel --prod`
+- **Netlify**: `npx netlify deploy --prod --dir=.`
+- **GitHub Pages**: Push to GitHub and enable **Settings → Pages → Deploy from branch (`public-launch` / `/ (root)`)**.
+
+---
+
+## Controls & Hotkeys
+
+- **Spank / Swipe**: Slow tap = `GENTLE` (cyan), crisp smack = `FIRM` (amber), fast sweep = `SPANKO!` (hot pink). Avoid rare **Red `✕`** traps (`-450`).
+- **Idle Start**: Spank hard anywhere on the main arena (or slap the dough on camera) to kick off a `3 → 2 → 1 → SPANKO!!` round!
+- **`W`**: Cycle 3D implement (**⚡ Whip** → **🔥 Flog** → **🏓 Paddle** → **🖐️ Hand**)
+- **`C`**: Toggle / calibrate **🎥 Dough-Cam** (with live `🙂 FACE`, `🚫 BODY`, `🖐️ HAND`, `🔥 FLOGGER`, `⚡ WHIP`, `🏓 PADDLE` bounding boxes)
+- **`L`**: Open **🏆 Hall of Fame** modal
+- **`M` / `N`**: Mute/unmute music · Next club track (`1`–`8`)
+- **`F` / `I` / `Esc`**: Toggle Immersive Action Mode vs Studio Controls

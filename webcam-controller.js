@@ -466,7 +466,7 @@ export class WebcamSpankController {
       roiCenterX: 0.50,      // [0.20 .. 0.80]
       roiCenterY: 0.60,      // [0.20 .. 0.85] biased slightly lower so upper frame torsos stay outside ROI!
       mirrorX: true,
-      flipY: true,           // default ON for upside-down / tilted-down table camera mount!
+      flipY: false,          // normal webcam orientation for public web (1-click ↕ flips upside down for table mounts!)
       shakeReject: true,
       bodyFilter: true,      // connected-component torso rejection + hand/implement tip lock!
       autoImplement: false,  // optionally auto-switch 3D implement (Hand vs Whip/Paddle) from camera!
