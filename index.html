@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Spanko's Birthday Bash — Soft-Body Physics &amp; Party Arcade</title>
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body class="immersive">
+  <div id="viewport" aria-label="Interactive 3D soft-body physics simulation canvas"></div>
+  <div id="popups-layer" class="popups-layer" aria-hidden="true"></div>
+  <div id="penalty-flash" class="penalty-flash" aria-hidden="true"></div>
+  <div id="countdown-stamp" class="countdown-stamp" aria-live="assertive"></div>
+
+  <!-- Live 3D-Projected Target & Red-Cross Hazard Labels -->
+  <div id="target-world-label" class="world-label" hidden>
+    <span id="twl-tier">FIRM</span><span class="cue" id="twl-cue">Crisp Smack</span>
+  </div>
+  <div id="hazard-world-label" class="world-label hazard" hidden>
+    ✕ DON'T HIT! <span class="cue">-450</span>
+  </div>
+
+  <!-- 20s Initial Settings Auto-Immersive Countdown Pill -->
+  <div id="settings-timer-pill" class="settings-timer-pill" aria-live="polite">
+    <div class="settings-timer-row">
+      <span>💋 Entering Spankorium in <span class="sec" id="settings-timer-sec">20s</span></span>
+      <div class="settings-timer-actions">
+        <button type="button" class="icon-btn" id="btn-timer-hold">Hold</button>
+        <button type="button" class="icon-btn" id="btn-timer-now">Go Now</button>
+      </div>
+    </div>
+    <div class="settings-timer-bar">
+      <div class="settings-timer-fill" id="settings-timer-fill"></div>
+    </div>
+  </div>
+
+  <!-- 4-Hour Spankorium Club Attract Mode Marquee -->
+  <div id="attract-marquee" class="attract-marquee" hidden aria-live="polite">
+    🪩 THE SPANKORIUM · <span class="accent" id="attract-text">ACID BUNKER 303</span>
+  </div>
+
+  <!-- Idle Arcade Call-to-Action Prompt -->
+  <div id="idle-spank-hint" class="idle-spank-hint" aria-live="polite">
+    👋 Spank hard to start!
+  </div>
+
+  <!-- Mystery Guy-or-Gyal Challenger Reveal Banner -->
+  <div id="challenger-banner" class="challenger-banner" aria-live="polite">
+    <span class="kicker" id="cb-kicker">🎲 RANDOM CHALLENGER</span>
+    <span class="big" id="cb-big">MARCO · GUY</span>
+    <span class="sub" id="cb-sub">Plush / Voluminous · Boxer Briefs</span>
+  </div>
+
+  <div id="build-toast" class="build-toast" role="status" aria-live="polite">🎲 Rolling mystery challenger…</div>
+
+  <!-- Big Top-Left Arcade Round Timer (visible during active rounds!) -->
+  <div id="big-round-timer" class="big-round-timer" hidden aria-live="off">
+    <span class="brt-label">⏱ TIME LEFT</span>
+    <div class="brt-value"><span id="brt-num">30.0</span><span class="brt-unit">s</span></div>
+    <div class="brt-bar"><div class="brt-fill" id="brt-fill"></div></div>
+  </div>
+
+  <!-- Top-Left Brand + Telemetry HUD -->
+  <aside class="hud-top-left" aria-label="Simulation telemetry">
+    <div class="brand-card">
+      <div class="brand-header">
+        <h1 class="brand-title">💋 THE SPANKORIUM</h1>
+        <span class="badge">VIP CLUB</span>
+      </div>
+      <p class="brand-sub" id="active-summary">
+        Aria (Woman) · Round / Sculpted · Cheeky
+      </p>
+      <button type="button" class="cta-btn quick-party-btn" id="btn-quick-party">
+        🎲 Play 30s Round
+      </button>
+    </div>
+
+    <div class="telemetry-card">
+      <div class="telemetry-grid">
+        <div class="metric">
+          <span class="metric-label">Kinetic E</span>
+          <span class="metric-value" id="val-energy">0.0 mJ</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Peak Disp</span>
+          <span class="metric-value" id="val-disp">0.0 mm</span>
+        </div>
+        <div class="metric">
+          <span class="metric-label">Max Strain</span>
+          <span class="metric-value" id="val-strain">0%</span>
+        </div>
+      </div>
+
+      <div class="scope-wrap">
+        <canvas id="scope-canvas" width="284" height="64" aria-label="Left and right lobe displacement oscilloscope"></canvas>
+      </div>
+      <div class="scope-legend">
+        <span><span class="legend-dot" style="background:#f08a6c"></span>Left Lobe</span>
+        <span><span class="legend-dot" style="background:#6cb8f0"></span>Right Lobe</span>
+        <span>±24 mm</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Parallel Webcam Dough / Clothes Controller Dock -->
+  <aside id="webcam-dock" class="webcam-dock" hidden aria-label="Webcam parallel spank controller">
+    <div class="webcam-head">
+      <h2 class="webcam-title">🎥 Dough-Cam</h2>
+      <div style="display:flex;gap:4px">
+        <button type="button" class="icon-btn" id="btn-cam-flip-quick" title="Flip camera upside down">↕</button>
+        <button type="button" class="icon-btn" id="btn-cam-pip" title="Toggle compact corner PiP / full calibration">⚙</button>
+        <button type="button" class="icon-btn" id="btn-cam-power">Stop</button>
+        <button type="button" class="icon-btn" id="btn-cam-close" aria-label="Hide webcam panel">✕</button>
+      </div>
+    </div>
+    <div class="webcam-body">
+      <div class="webcam-canvas-wrap">
+        <canvas id="webcam-canvas" width="272" height="204" aria-label="Live webcam calibration preview"></canvas>
+      </div>
+
+      <div class="webcam-status" id="webcam-status">Point camera at clothes heap or pullataikina dough…</div>
+
+      <div class="cam-meter-wrap" aria-label="Live webcam strike momentum">
+        <div class="cam-meter-track">
+          <div class="cam-meter-fill" id="cam-meter-fill"></div>
+        </div>
+        <div class="cam-meter-labels">
+          <span style="color:#48dbfb">GENTLE</span>
+          <span style="color:#ffa94d">FIRM</span>
+          <span style="color:#ff47a3">SPANKO!</span>
+        </div>
+      </div>
+
+      <select id="webcam-device" class="cam-select" aria-label="Select camera device">
+        <option value="">Default Webcam</option>
+      </select>
+
+      <details class="cam-details" open>
+        <summary>⚙ Calibrate Overlay &amp; Sensitivity</summary>
+        <div class="slider-list" style="margin-top:6px;gap:4px">
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-cam-sens">Sensitivity</label>
+              <span class="slider-val" id="sl-cam-sens-val">1.15×</span>
+            </div>
+            <input type="range" id="sl-cam-sens" class="phys-slider" min="0.4" max="2.6" step="0.05" value="1.15" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-cam-strict">Hover / Torso Filter</label>
+              <span class="slider-val" id="sl-cam-strict-val">1.15×</span>
+            </div>
+            <input type="range" id="sl-cam-strict" class="phys-slider" min="0.5" max="1.8" step="0.05" value="1.15" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-cam-scale">Target Box Size</label>
+              <span class="slider-val" id="sl-cam-scale-val">64%</span>
+            </div>
+            <input type="range" id="sl-cam-scale" class="phys-slider" min="0.38" max="0.94" step="0.02" value="0.64" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-cam-y">Tilt Offset (Y)</label>
+              <span class="slider-val" id="sl-cam-y-val">60%</span>
+            </div>
+            <input type="range" id="sl-cam-y" class="phys-slider" min="0.20" max="0.85" step="0.02" value="0.60" />
+          </div>
+          <div class="slider-row">
+            <div class="slider-meta">
+              <label for="sl-cam-x">Center (X)</label>
+              <span class="slider-val" id="sl-cam-x-val">50%</span>
+            </div>
+            <input type="range" id="sl-cam-x" class="phys-slider" min="0.20" max="0.80" step="0.02" value="0.50" />
+          </div>
+        </div>
+
+        <div class="cam-toggles">
+          <label class="toggle-row" for="chk-cam-body">
+            <span>🎯 Body Ignore</span>
+            <input type="checkbox" id="chk-cam-body" checked />
+          </label>
+          <label class="toggle-row" for="chk-cam-autoimp">
+            <span>✨ Auto Hand/Whip</span>
+            <input type="checkbox" id="chk-cam-autoimp" />
+          </label>
+          <label class="toggle-row" for="chk-cam-mirror">
+            <span>Mirror X</span>
+            <input type="checkbox" id="chk-cam-mirror" checked />
+          </label>
+          <label class="toggle-row" for="chk-cam-flipy">
+            <span>↕ Upside Down</span>
+            <input type="checkbox" id="chk-cam-flipy" checked />
+          </label>
+          <label class="toggle-row" for="chk-cam-shake">
+            <span>Shake Filter</span>
+            <input type="checkbox" id="chk-cam-shake" checked />
+          </label>
+          <label class="toggle-row" for="chk-cam-mic">
+            <span>🎙️ Mic Sync</span>
+            <input type="checkbox" id="chk-cam-mic" />
+          </label>
+        </div>
+      </details>
+    </div>
+  </aside>
+
+  <!-- Top-Center Active Party Game HUD -->
+  <section id="party-hud" class="party-hud" hidden aria-label="Spanko party round status">
+    <div class="party-top-row">
+      <span class="party-zone-pill" id="party-zone-pill">
+        <span class="zone-dot" id="party-zone-dot"></span>
+        <span id="party-zone-text">FIRM · RIGHT CROWN (Crisp Smack)</span>
+      </span>
+      <span class="badge" id="party-fever-badge">FEVER 0%</span>
+    </div>
+
+    <div class="momentum-key" aria-label="Color momentum guide">
+      <div class="mkey-chip" style="color:#48dbfb">GENTLE<small>Soft Tap</small></div>
+      <div class="mkey-chip" style="color:#ffa94d">FIRM<small>Crisp Smack</small></div>
+      <div class="mkey-chip" style="color:#ff47a3">SPANKO!<small>Fast Swipe</small></div>
+      <div class="mkey-chip" style="color:#ff3b4e">✕ AVOID<small>-450 Pen.</small></div>
+    </div>
+
+    <div class="party-stats-row">
+      <div class="party-stat">
+        <span class="party-stat-lbl">Time</span>
+        <span class="party-stat-val" id="party-time">30.0s</span>
+      </div>
+      <div class="party-stat">
+        <span class="party-stat-lbl">Score</span>
+        <span class="party-stat-val" id="party-score">0</span>
+      </div>
+      <div class="party-stat">
+        <span class="party-stat-lbl">Combo</span>
+        <span class="party-stat-val" id="party-combo">×0</span>
+      </div>
+    </div>
+
+    <div class="fever-track" aria-label="Birthday fever gauge">
+      <div class="fever-fill" id="party-fever-fill"></div>
+    </div>
+
+    <div class="pillars-row">
+      <div class="pillar-cell">
+        <div class="pillar-head"><span>Vigor</span><span id="pil-vigor-val">0</span></div>
+        <div class="pillar-bar"><i id="pil-vigor-bar" style="background:#ff47a3"></i></div>
+      </div>
+      <div class="pillar-cell">
+        <div class="pillar-head"><span>Energy</span><span id="pil-energy-val">0</span></div>
+        <div class="pillar-bar"><i id="pil-energy-bar" style="background:#ffa94d"></i></div>
+      </div>
+      <div class="pillar-cell">
+        <div class="pillar-head"><span>Style</span><span id="pil-style-val">0</span></div>
+        <div class="pillar-bar"><i id="pil-style-bar" style="background:#48dbfb"></i></div>
+      </div>
+      <div class="pillar-cell">
+        <div class="pillar-head"><span>Panache</span><span id="pil-panache-val">0</span></div>
+        <div class="pillar-bar"><i id="pil-panache-bar" style="background:#ffd43b"></i></div>
+      </div>
+    </div>
+
+    <div class="feedback-banner" id="party-feedback">
+      Match the color momentum! Avoid red ✕ crosses!
+    </div>
+  </section>
+
+  <!-- Bottom Floating Controls -->
+  <nav class="hud-bottom" aria-label="Interaction tools, music and motion tests">
+    <div class="pill-bar" role="group" aria-label="Interaction tool">
+      <button type="button" class="pill-btn active" data-tool="slap" aria-pressed="true" title="Tap gently, smack firmly, or flick-swipe for SPANKO! (Key 1)">Slap</button>
+      <button type="button" class="pill-btn" data-tool="poke" aria-pressed="false" title="Press & drag to indent with Poisson bulge (Key 2)">Poke</button>
+      <button type="button" class="pill-btn" data-tool="grab" aria-pressed="false" title="Grab & drag tissue in 3D space (Key 3)">Grab</button>
+      <button type="button" class="pill-btn" data-tool="squeeze" aria-pressed="false" title="Hold to compress both cheeks medially (Key 4)">Squeeze</button>
+    </div>
+
+    <div class="pill-bar" role="group" aria-label="Webcam, Hall of Fame and immersive action mode">
+      <button type="button" class="pill-btn action-accent" id="btn-webcam-toggle" aria-pressed="false" title="Enable webcam controller for clothes heap or pullataikina dough (Key C)">🎥 Dough-Cam</button>
+      <button type="button" class="pill-btn" id="btn-hof-hud" title="Open Spanko's Hall of Fame High Scoreboard (Key L)">🏆 Scores</button>
+      <button type="button" class="pill-btn" id="btn-immersive" aria-pressed="false" title="Hide all controls — pure action mode (Key F or I)">🎬 Full</button>
+    </div>
+
+    <div class="pill-bar" role="group" aria-label="Party music tracks">
+      <button type="button" class="pill-btn" id="btn-music-play" aria-pressed="false" title="Toggle club music (Key M)">🔊 Acid: Off</button>
+      <button type="button" class="pill-btn" data-track="neon" aria-pressed="false" title="1 · Berghain Rumble (134 BPM)">1</button>
+      <button type="button" class="pill-btn" data-track="house" aria-pressed="false" title="2 · Dungeon 303 Acid (138 BPM)">2</button>
+      <button type="button" class="pill-btn active" data-track="bunker" aria-pressed="true" title="3 · Acid Bunker 303 (140 BPM)">3</button>
+      <button type="button" class="pill-btn" data-track="schranz" aria-pressed="false" title="4 · Liquid Schranz 303 (145 BPM)">4</button>
+      <button type="button" class="pill-btn" data-track="arcade" aria-pressed="false" title="5 · Tresor Strobe (142 BPM)">5</button>
+      <button type="button" class="pill-btn" data-track="ebm" aria-pressed="false" title="6 · KitKat Dark EBM (128 BPM)">6</button>
+      <button type="button" class="pill-btn" data-track="dub" aria-pressed="false" title="7 · Panorama Dub (131 BPM)">7</button>
+      <button type="button" class="pill-btn" data-track="groove" aria-pressed="false" title="8 · Rave Hardgroove (148 BPM)">8</button>
+    </div>
+
+    <div class="pill-bar" role="group" aria-label="Motion drivers">
+      <button type="button" class="pill-btn action-accent" id="btn-hop" title="Trigger jump landing impulse (Space)">Hop</button>
+      <button type="button" class="pill-btn" id="btn-walk" aria-pressed="false">Walk</button>
+      <button type="button" class="pill-btn" id="btn-shake" aria-pressed="false">Shake</button>
+      <button type="button" class="pill-btn" id="btn-reset" title="Reset tissue state (R)">Reset</button>
+    </div>
+
+    <div class="pill-bar" role="group" aria-label="Visualization mode">
+      <button type="button" class="pill-btn active" data-viz="0" aria-pressed="true">Studio</button>
+      <button type="button" class="pill-btn" data-viz="1" aria-pressed="false">Strain</button>
+      <button type="button" class="pill-btn" data-viz="2" aria-pressed="false">Weights</button>
+      <button type="button" class="pill-btn" data-viz="3" aria-pressed="false">Rig</button>
+    </div>
+  </nav>
+
+  <!-- Right Studio, Party & Physics Inspector -->
+  <aside class="inspector" id="inspector" aria-label="Studio and party inspector">
+    <div class="inspector-head">
+      <h2>🎂 Spanko Arcade</h2>
+      <button type="button" class="icon-btn" id="btn-collapse" aria-label="Collapse panel">Hide</button>
+    </div>
+
+    <div class="tab-bar" role="tablist" aria-label="Inspector tabs">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="party">🎉 Party</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="studio">Model</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="physics">Physics</button>
+    </div>
+
+    <div class="inspector-body">
+      <!-- TAB 1: SPANKO'S BIRTHDAY PARTY ARCADE, MUSIC, LEADERBOARD & LOG -->
+      <div class="tab-panel" id="tab-party" role="tabpanel">
+        <section>
+          <h3 class="section-title">🎂 Party Round</h3>
+          <div class="duration-row" role="group" aria-label="Round duration">
+            <button type="button" class="duration-btn active" data-duration="30" aria-pressed="true">30s</button>
+            <button type="button" class="duration-btn" data-duration="45" aria-pressed="false">45s</button>
+            <button type="button" class="duration-btn" data-duration="60" aria-pressed="false">60s</button>
+          </div>
+          <button type="button" class="cta-btn" id="btn-party-toggle">
+            🎲 Play 30s Round
+          </button>
+          <div class="row-actions" style="margin-top:6px">
+            <button type="button" class="icon-btn" id="btn-party-webcam" style="border-color:rgba(72,219,251,0.48);color:#8ce8ff">🎥 Dough-Cam: Off (C)</button>
+          </div>
+          <div class="duration-row" style="grid-template-columns:repeat(5,1fr);margin-top:6px;margin-bottom:0" role="group" aria-label="3D Arena Implement">
+            <button type="button" class="duration-btn active" data-implement="whip" aria-pressed="true" title="3D Riding Crop / Whip (Key W)">⚡ Whip</button>
+            <button type="button" class="duration-btn" data-implement="flogger" aria-pressed="false" title="3D Multi-Tail Club Flogger (Key W)">🔥 Flog</button>
+            <button type="button" class="duration-btn" data-implement="paddle" aria-pressed="false" title="3D Club Paddle (Key W)">🏓 Paddle</button>
+            <button type="button" class="duration-btn" data-implement="hand" aria-pressed="false" title="3D Velvet Glove Hand (Key W)">🖐️ Hand</button>
+            <button type="button" class="duration-btn" data-implement="none" aria-pressed="false" title="Hide 3D implement">Off</button>
+          </div>
+          <div class="hint-box" style="margin-top:8px">
+            <strong style="color:#48dbfb">CYAN:</strong> Soft tap · <strong style="color:#ffa94d">AMBER:</strong> Firm smack<br/>
+            <strong style="color:#ff47a3">PINK:</strong> Fast swipe · <strong style="color:#ff3b4e">RED ✕:</strong> Avoid (-450)
+          </div>
+        </section>
+
+        <section>
+          <h3 class="section-title">🔊 Club Sound (8 Evolving Loops)</h3>
+          <div class="music-grid">
+            <button type="button" class="preset-btn" data-track-card="neon">1 · Berghain</button>
+            <button type="button" class="preset-btn" data-track-card="house">2 · Dungeon 303</button>
+            <button type="button" class="preset-btn active" data-track-card="bunker">3 · Acid Bunker</button>
+            <button type="button" class="preset-btn" data-track-card="schranz">4 · Schranz 303</button>
+            <button type="button" class="preset-btn" data-track-card="arcade">5 · Tresor</button>
+            <button type="button" class="preset-btn" data-track-card="ebm">6 · KitKat EBM</button>
+            <button type="button" class="preset-btn" data-track-card="dub">7 · Panorama Dub</button>
+            <button type="button" class="preset-btn" data-track-card="groove">8 · Hardgroove</button>
+            <button type="button" class="preset-btn" id="btn-music-mute" style="grid-column:span 2">Mute</button>
+          </div>
+          <div class="slider-row" style="margin-top:6px">
+            <div class="slider-meta">
+              <label for="sl-music-vol">Volume</label>
+              <span class="slider-val" id="sl-music-vol-val">46%</span>
+            </div>
+            <input type="range" id="sl-music-vol" class="phys-slider" min="0" max="1" step="0.02" value="0.46" />
+          </div>
+          <label class="toggle-row" for="chk-vocals" style="margin-top:4px">
+            <span>🗣️ Oohs &amp; Aahs</span>
+            <input type="checkbox" id="chk-vocals" checked />
+          </label>
+          <label class="toggle-row" for="chk-attract">
+            <span>🪩 Auto-Dance</span>
+            <input type="checkbox" id="chk-attract" checked />
+          </label>
+          <div class="row-actions">
+            <button type="button" class="icon-btn" id="btn-trigger-attract">🪩 Dance Now</button>
+          </div>
+        </section>
+
+        <section>
+          <h3 class="section-title">🏆 High Scores</h3>
+          <div class="board-list" id="leaderboard-list"></div>
+          <div class="row-actions">
+            <button type="button" class="icon-btn" id="btn-hof-open" style="border-color:rgba(255,212,59,0.55);color:#ffd43b">🏆 Hall of Fame (L)</button>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="icon-btn" id="btn-export-log">Save Log</button>
+            <button type="button" class="icon-btn" id="btn-clear-board">Clear</button>
+          </div>
+        </section>
+
+        <section>
+          <h3 class="section-title">📜 Official Spank Log</h3>
+          <div class="log-list" id="spank-log-list" aria-live="polite"></div>
+          <div class="row-actions">
+            <button type="button" class="icon-btn" id="btn-clear-log">Clear Log</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 2: SANDBOX MODEL, BOTTOM SHAPE & 360° UNDERWEAR -->
+      <div class="tab-panel" id="tab-studio" role="tabpanel" hidden>
+        <section>
+          <h3 class="section-title">Sandbox Models (Randomized Each Party Round!)</h3>
+          <div class="gender-sublabel">Women (Gyals)</div>
+          <div class="model-list">
+            <button type="button" class="model-btn active" data-model="aria">
+              <span class="skin-dot" style="background:#e3b59c"></span>
+              <span class="model-meta">
+                <span class="model-name">Aria · Studio Balanced</span>
+                <span class="model-tag">Hourglass proportions · athletic tone</span>
+              </span>
+            </button>
+            <button type="button" class="model-btn" data-model="sienna">
+              <span class="skin-dot" style="background:#c2896a"></span>
+              <span class="model-meta">
+                <span class="model-name">Sienna · Curvy Hourglass</span>
+                <span class="model-tag">Fuller hips, bust &amp; lush soft tissue</span>
+              </span>
+            </button>
+            <button type="button" class="model-btn" data-model="noa">
+              <span class="skin-dot" style="background:#ecd0be"></span>
+              <span class="model-meta">
+                <span class="model-name">Noa · Petite Dancer</span>
+                <span class="model-tag">Slender frame · agile responsive bounce</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="gender-sublabel" style="margin-top:8px">Men (Guys)</div>
+          <div class="model-list">
+            <button type="button" class="model-btn" data-model="marco">
+              <span class="skin-dot" style="background:#d9a88b"></span>
+              <span class="model-meta">
+                <span class="model-name">Marco · Athletic Man</span>
+                <span class="model-tag">Broad shoulders · toned pecs &amp; firm glutes</span>
+              </span>
+            </button>
+            <button type="button" class="model-btn" data-model="leo">
+              <span class="skin-dot" style="background:#c79274"></span>
+              <span class="model-meta">
+                <span class="model-name">Leo · Classic Solid Man</span>
+                <span class="model-tag">Strong broad build · lively natural bounce</span>
+              </span>
+            </button>
+          </div>
+        </section>
+
+        <section>
+          <h3 class="section-title">Bottom Shape (5 Sculpt Profiles)</h3>
+          <div class="shape-grid">
+            <button type="button" class="preset-btn active" data-shape="round">Round / Sculpted</button>
+            <button type="button" class="preset-btn" data-shape="heart">Heart / Teardrop</button>
+            <button type="button" class="preset-btn" data-shape="athletic">Athletic / High</button>
+            <button type="button" class="preset-btn" data-shape="square">Square / High-Hip</button>
+            <button type="button" class="preset-btn" data-shape="plush">Plush / Voluminous</button>
+          </div>
+
+          <div class="slider-row" style="margin-top:8px">
+            <div class="slider-meta">
+              <label for="sl-volume">Bottom Volume Scale</label>
+              <span class="slider-val" id="sl-volume-val">1.00×</span>
+            </div>
+            <input type="range" id="sl-volume" class="phys-slider" min="0.78" max="1.32" step="0.06" value="1.0" />
+          </div>
+        </section>
+
+        <section>
+          <h3 class="section-title">360° Fitted Underwear</h3>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn active" data-underwear="cheeky">Cheeky</button>
+            <button type="button" class="preset-btn" data-underwear="bikini">Bikini Brief</button>
+            <button type="button" class="preset-btn" data-underwear="thong">Thong</button>
+            <button type="button" class="preset-btn" data-underwear="boyshort">Boyshort</button>
+            <button type="button" class="preset-btn" data-underwear="boxer">Boxer Briefs</button>
+            <button type="button" class="preset-btn" data-underwear="shorts">Sculpt Shorts</button>
+            <button type="button" class="preset-btn" data-underwear="none" style="grid-column:span 2">None (Bare Mannequin)</button>
+          </div>
+
+          <div class="swatch-row" role="group" aria-label="Underwear color">
+            <button type="button" class="swatch-btn active" data-color="noir" style="background:#1e2028" title="Obsidian Noir" aria-label="Obsidian Noir"></button>
+            <button type="button" class="swatch-btn" data-color="crimson" style="background:#9e2b3d" title="Crimson Rose" aria-label="Crimson Rose"></button>
+            <button type="button" class="swatch-btn" data-color="ivory" style="background:#e9e6e0" title="Arctic Ivory" aria-label="Arctic Ivory"></button>
+            <button type="button" class="swatch-btn" data-color="cobalt" style="background:#2a4a70" title="Cobalt Slate" aria-label="Cobalt Slate"></button>
+            <button type="button" class="swatch-btn" data-color="sage" style="background:#466152" title="Sage Olive" aria-label="Sage Olive"></button>
+            <button type="button" class="swatch-btn" data-color="gold" style="background:#b8862b" title="Birthday Gold" aria-label="Birthday Gold"></button>
+          </div>
+
+          <label class="toggle-row" for="chk-top" style="margin-top:8px">
+            <span>Matching Top</span>
+            <input type="checkbox" id="chk-top" checked />
+          </label>
+        </section>
+
+        <section>
+          <h3 class="section-title">Camera</h3>
+          <div class="cam-grid">
+            <button type="button" class="preset-btn" data-cam="threeQuarter">3/4 Rear</button>
+            <button type="button" class="preset-btn" data-cam="rear">Close Rear</button>
+            <button type="button" class="preset-btn" data-cam="profile">Side</button>
+            <button type="button" class="preset-btn" data-cam="fullRear">Full Rear</button>
+            <button type="button" class="preset-btn" data-cam="fullFront">Full Front</button>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 3: PHYSICS SOLVER -->
+      <div class="tab-panel" id="tab-physics" role="tabpanel" hidden>
+        <section>
+          <h3 class="section-title">Tissue Material Presets</h3>
+          <div class="preset-grid">
+            <button type="button" class="preset-btn" data-preset="firm">Athletic / Firm</button>
+            <button type="button" class="preset-btn active" data-preset="natural">Natural</button>
+            <button type="button" class="preset-btn" data-preset="plush">Plush / Soft</button>
+            <button type="button" class="preset-btn" data-preset="hyper">Hyper-Elastic</button>
+          </div>
+        </section>
+
+        <section>
+          <h3 class="section-title">Biomechanics Solver</h3>
+          <div class="slider-list">
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sl-stiffness">Elastic Stiffness (k)</label>
+                <span class="slider-val" id="sl-stiffness-val">1.00×</span>
+              </div>
+              <input type="range" id="sl-stiffness" class="phys-slider" min="0.4" max="2.4" step="0.05" value="1.0" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sl-damping">Viscoelastic Damping (ζ)</label>
+                <span class="slider-val" id="sl-damping-val">0.86×</span>
+              </div>
+              <input type="range" id="sl-damping" class="phys-slider" min="0.2" max="1.8" step="0.02" value="0.86" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sl-wave">Surface Wave Speed (c)</label>
+                <span class="slider-val" id="sl-wave-val">1.00×</span>
+              </div>
+              <input type="range" id="sl-wave" class="phys-slider" min="0.4" max="2.0" step="0.05" value="1.0" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sl-mass">Effective Lobe Mass (m)</label>
+                <span class="slider-val" id="sl-mass-val">1.00 kg</span>
+              </div>
+              <input type="range" id="sl-mass" class="phys-slider" min="0.55" max="1.85" step="0.05" value="1.0" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sl-poisson">Poisson Bulge Ratio (ν)</label>
+                <span class="slider-val" id="sl-poisson-val">0.48</span>
+              </div>
+              <input type="range" id="sl-poisson" class="phys-slider" min="0.0" max="0.9" step="0.02" value="0.48" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sl-gravity">Gravity Sag (g)</label>
+                <span class="slider-val" id="sl-gravity-val">0.78 g</span>
+              </div>
+              <input type="range" id="sl-gravity" class="phys-slider" min="0.0" max="1.8" step="0.05" value="0.78" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sl-coupling">Bilateral Coupling</label>
+                <span class="slider-val" id="sl-coupling-val">36%</span>
+              </div>
+              <input type="range" id="sl-coupling" class="phys-slider" min="0.0" max="0.85" step="0.02" value="0.36" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="sl-blush">Dermal Erythema Flush</label>
+                <span class="slider-val" id="sl-blush-val">100%</span>
+              </div>
+              <input type="range" id="sl-blush" class="phys-slider" min="0.0" max="1.6" step="0.05" value="1.0" />
+            </div>
+          </div>
+        </section>
+
+        <section>
+          <h3 class="section-title">Options</h3>
+          <label class="toggle-row" for="chk-turntable">
+            <span>Studio Turntable</span>
+            <input type="checkbox" id="chk-turntable" />
+          </label>
+          <label class="toggle-row" for="chk-audio">
+            <span>Sound Effects (Slaps &amp; Chimes)</span>
+            <input type="checkbox" id="chk-audio" checked />
+          </label>
+        </section>
+      </div>
+    </div>
+  </aside>
+
+  <button type="button" class="icon-btn inspector-toggle" id="btn-expand">Controls</button>
+
+  <!-- Minimal Immersive Action-Only Corner Strip (auto-dims until hovered) -->
+  <div class="immersive-corner" aria-label="Immersive mode controls">
+    <button type="button" class="immersive-crown-btn" id="btn-immersive-crown" title="Open Spanko's Hall of Fame (Key L)">
+      👑 #1 <span id="crown-tag">SPK</span> · <span id="crown-score">5,400</span>
+    </button>
+    <span class="immersive-cam-dot" id="immersive-cam-dot" hidden>🎥 CAM LIVE</span>
+    <button type="button" class="icon-btn" id="btn-immersive-implement" title="Cycle 3D Whip / Paddle / Hand (Key W)">⚡ Whip</button>
+    <button type="button" class="icon-btn" id="btn-immersive-cam" title="Toggle / calibrate Webcam Dough-Cam (Key C)">🎥 Cam</button>
+    <button type="button" class="icon-btn" id="btn-immersive-nexttrack" title="Next club track (Key N)">⏭</button>
+    <button type="button" class="icon-btn" id="btn-immersive-music" title="Toggle music (Key M)">🔊</button>
+    <button type="button" class="icon-btn" id="btn-fullscreen" title="Toggle browser fullscreen">⛶</button>
+    <button type="button" class="icon-btn" id="btn-exit-immersive">Exit (Esc)</button>
+  </div>
+
+  <!-- Minimal Start Pill in Immersive Mode (hidden during active round!) -->
+  <div class="immersive-start-wrap">
+    <button type="button" class="cta-btn" id="btn-immersive-start" style="padding:12px 24px;font-size:14px;border-radius:999px;box-shadow:0 10px 32px rgba(0,0,0,0.6)">
+      🎲 Play 30s Round
+    </button>
+  </div>
+
+  <!-- Classic Nostalgic 3-Letter Arcade Initials High-Score Dialog -->
+  <dialog id="round-modal" class="round-modal" aria-labelledby="modal-title">
+    <div class="modal-inner">
+      <div class="modal-grade" id="modal-grade">S+ SPANKO LEGEND</div>
+      <h2 id="modal-title" style="margin:0;font-size:15px">ROUND COMPLETE!</h2>
+      <p class="modal-score" id="modal-score">0</p>
+
+      <div class="modal-grid">
+        <div class="modal-stat"><small>Target Hits</small><strong id="modal-hits">0</strong></div>
+        <div class="modal-stat"><small>Best Combo</small><strong id="modal-combo">×0</strong></div>
+        <div class="modal-stat"><small>Panache</small><strong id="modal-panache">0</strong></div>
+        <div class="modal-stat"><small>Red ✕ Penalties</small><strong id="modal-penalties">0</strong></div>
+      </div>
+
+      <div class="arcade-entry" aria-label="Enter 3-letter arcade initials">
+        <span class="arcade-prompt">ENTER YOUR 3-LETTER TAG</span>
+        <div class="initials-drums">
+          <div class="drum-col">
+            <button type="button" class="drum-arrow" data-drum-up="0" aria-label="Next first letter">▲</button>
+            <button type="button" class="drum-char active" id="drum-0" data-drum-select="0">S</button>
+            <button type="button" class="drum-arrow" data-drum-down="0" aria-label="Previous first letter">▼</button>
+          </div>
+          <div class="drum-col">
+            <button type="button" class="drum-arrow" data-drum-up="1" aria-label="Next second letter">▲</button>
+            <button type="button" class="drum-char" id="drum-1" data-drum-select="1">P</button>
+            <button type="button" class="drum-arrow" data-drum-down="1" aria-label="Previous second letter">▼</button>
+          </div>
+          <div class="drum-col">
+            <button type="button" class="drum-arrow" data-drum-up="2" aria-label="Next third letter">▲</button>
+            <button type="button" class="drum-char" id="drum-2" data-drum-select="2">K</button>
+            <button type="button" class="drum-arrow" data-drum-down="2" aria-label="Previous third letter">▼</button>
+          </div>
+        </div>
+        <span class="arcade-hint">Type A–Z or arrows · Enter saves</span>
+      </div>
+
+      <div class="row-actions">
+        <button type="button" class="cta-btn" id="modal-save">🎲 Play Again</button>
+        <button type="button" class="icon-btn" id="modal-save-board">🏆 Hall of Fame</button>
+      </div>
+
+      <div class="modal-timeout-wrap" aria-live="polite">
+        <div class="modal-timeout-label">Back to Spankorium in <span id="modal-timeout-sec">20s</span></div>
+        <div class="modal-timeout-bar"><div class="modal-timeout-fill" id="modal-timeout-fill"></div></div>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 🏆 SPANKO'S HALL OF FAME — VIP High Scoreboard Modal -->
+  <dialog id="hof-modal" class="hof-modal" aria-labelledby="hof-modal-title">
+    <div class="hof-header">
+      <div class="hof-title-wrap">
+        <span class="hof-kicker">💋 THE SPANKORIUM · VIP ARCHIVE</span>
+        <h2 class="hof-title" id="hof-modal-title">🏆 SPANKO'S HALL OF FAME</h2>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="hof-attract-note" id="hof-attract-note" hidden>🪩 ATTRACT SHOWCASE</span>
+        <button type="button" class="icon-btn" id="btn-hof-close" aria-label="Close Hall of Fame">✕</button>
+      </div>
+    </div>
+
+    <div class="hof-body">
+      <div class="hof-podium" id="hof-podium" aria-label="Top 3 VIP Champions"></div>
+
+      <div class="hof-awards" id="hof-awards" aria-label="Tonight's Party Superlative Awards"></div>
+
+      <div class="hof-stats" id="hof-stats" aria-label="Tonight's Spankorium Totals"></div>
+
+      <div class="hof-table-wrap">
+        <table class="hof-table" aria-label="Full Ranked Arcade Scoreboard">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Tag</th>
+              <th>Grade</th>
+              <th>Challenger</th>
+              <th class="num">Combo</th>
+              <th class="num">Panache</th>
+              <th class="num">Score</th>
+            </tr>
+          </thead>
+          <tbody id="hof-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="hof-footer">
+      <button type="button" class="cta-btn" id="btn-hof-play">🎲 Play Again</button>
+      <button type="button" class="icon-btn" id="btn-hof-export">📜 Save Log</button>
+      <button type="button" class="icon-btn" id="btn-hof-dismiss">Close</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
